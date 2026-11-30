@@ -9,6 +9,6 @@ TWEAK_NAME = ChargeTimeLeft
 
 ChargeTimeLeft_FILES = Tweak.xm
 ChargeTimeLeft_CFLAGS = -fobjc-arc
-ChargeTimeLeft_FRAMEWORKS = UIKit
+ChargeTimeLeft_FRAMEWORKS = UIKit AudioToolbox
 
 include $(THEOS_MAKE_PATH)/tweak.mk
