@@ -143,7 +143,23 @@ static void CTSetup(void) {
     [UIDevice currentDevice].batteryMonitoringEnabled = YES;
 
     CGFloat screenW = [UIScreen mainScreen].bounds.size.width;
-    gWindow = [[CTWindow alloc] initWithFrame:CGRectMake(0, 0, screenW, PILL_Y + PILL_HEIGHT + 4.0)];
+    CGRect frame = CGRectMake(0, 0, screenW, PILL_Y + PILL_HEIGHT + 4.0);
+
+    // On iOS 13+ a window normally needs a scene to be drawn. Use one if
+    // SpringBoard has one, otherwise fall back to a plain window.
+    UIWindowScene *scene = nil;
+    for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
+        if ([s isKindOfClass:[UIWindowScene class]]) {
+            scene = (UIWindowScene *)s;
+            break;
+        }
+    }
+    if (scene) {
+        gWindow = [[CTWindow alloc] initWithWindowScene:scene];
+        gWindow.frame = frame;
+    } else {
+        gWindow = [[CTWindow alloc] initWithFrame:frame];
+    }
     gWindow.windowLevel = 10000;
     gWindow.backgroundColor = [UIColor clearColor];
     gWindow.userInteractionEnabled = NO;
@@ -166,7 +182,12 @@ static void CTSetup(void) {
     [gPill addSubview:gLabel];
     [vc.view addSubview:gPill];
 
-    gWindow.hidden = YES;
+    // Flash a short message after a respring so you can tell the tweak loaded.
+    gLabel.text = @"ChargeTimeLeft loaded";
+    CTLayout();
+    gWindow.hidden = NO;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC),
+                   dispatch_get_main_queue(), ^{ CTUpdate(); });
 
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
     NSOperationQueue *main = [NSOperationQueue mainQueue];
@@ -176,8 +197,6 @@ static void CTSetup(void) {
     [nc addObserverForName:UIDeviceBatteryStateDidChangeNotification
                     object:nil queue:main
                 usingBlock:^(NSNotification *n) { CTUpdate(); }];
-
-    CTUpdate();
 }
 
 %hook SpringBoard
@@ -186,3 +205,10 @@ static void CTSetup(void) {
     dispatch_async(dispatch_get_main_queue(), ^{ CTSetup(); });
 }
 %end
+
+%ctor {
+    %init;
+    // Fallback in case applicationDidFinishLaunching: was already past.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC),
+                   dispatch_get_main_queue(), ^{ CTSetup(); });
+}
