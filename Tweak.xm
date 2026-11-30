@@ -8,6 +8,12 @@
 // TAPER_START is counted as TAPER_FACTOR times slower. It is an estimate.
 
 #import <UIKit/UIKit.h>
+#import <AudioToolbox/AudioToolbox.h>
+#import <objc/message.h>
+
+// 1 = buzz once when the tweak loads (use it to check the tweak is running).
+// Set to 0 once everything works.
+#define DEBUG_VIBRATE   1
 
 // ---- settings (change, rebuild) -------------------------------------------
 #define PILL_Y          2.0    // distance from the top of the screen
@@ -161,6 +167,10 @@ static void CTSetup(void) {
         gWindow = [[CTWindow alloc] initWithFrame:frame];
     }
     gWindow.windowLevel = 10000;
+    // Private flag that lets SpringBoard windows draw above the lock screen.
+    if ([gWindow respondsToSelector:@selector(_setSecure:)]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(gWindow, @selector(_setSecure:), YES);
+    }
     gWindow.backgroundColor = [UIColor clearColor];
     gWindow.userInteractionEnabled = NO;
 
@@ -197,6 +207,10 @@ static void CTSetup(void) {
     [nc addObserverForName:UIDeviceBatteryStateDidChangeNotification
                     object:nil queue:main
                 usingBlock:^(NSNotification *n) { CTUpdate(); }];
+
+#if DEBUG_VIBRATE
+    AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
+#endif
 }
 
 %hook SpringBoard
