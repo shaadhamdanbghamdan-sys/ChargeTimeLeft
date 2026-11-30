@@ -1,0 +1,9 @@
+Package: com.chargetimeleft.tweak
+Name: ChargeTimeLeft
+Depends: mobilesubstrate
+Version: 0.0.1
+Architecture: iphoneos-arm
+Description: Shows an estimated time until your iPhone is fully charged.
+Maintainer: you
+Author: you
+Section: Tweaks
